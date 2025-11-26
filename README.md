@@ -21,17 +21,17 @@ Little web app, allows up to 50MB of images to be converted into a pdf file. It 
 
 2. (Optional) Create and activate a virtualenv:
 
-py -m venv .venv
-.venv\Scripts\activate
+   py -m venv .venv
+   .venv\Scripts\activate
 
 3. Install dependencies:
 
-pip install -r requirements.txt
+   pip install -r requirements.txt
 
 4. Run the app:
 
-py app.py
+   py app.py
 
 5. Open your browser and go to:
 
-http://127.0.0.1:5000
+   http://127.0.0.1:5000
