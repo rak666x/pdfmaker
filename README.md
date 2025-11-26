@@ -16,22 +16,25 @@ Little web app, allows up to 50MB of images to be converted into a pdf file. It 
 1. Clone the repo:
 
    bash
+   
    git clone https://github.com/rak666x/pdfmaker.git
+   
    cd pdfmaker
 
-2. (Optional) Create and activate a virtualenv:
+3. (Optional) Create and activate a virtualenv:
 
    py -m venv .venv
+   
    .venv\Scripts\activate
 
-3. Install dependencies:
+4. Install dependencies:
 
    pip install -r requirements.txt
 
-4. Run the app:
+5. Run the app:
 
    py app.py
 
-5. Open your browser and go to:
+6. Open your browser and go to:
 
    http://127.0.0.1:5000
