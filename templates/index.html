@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PDF Maker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+    body {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: #020617;
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      max-width: 480px;
+      width: 100%;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin: 0 0 4px;
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      color: #9ca3af;
+      margin-bottom: 16px;
+    }
+    .dropzone {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      border: 2px dashed rgba(148, 163, 184, 0.6);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      margin: 16px 0;
+      background: rgba(15, 23, 42, 0.8);
+    }
+    .dropzone:hover {
+      border-color: #e5e7eb;
+    }
+    input[type="file"] {
+      display: none;
+    }
+
+    .file-list-container {
+      margin-top: 4px;
+    }
+
+    .file-list {
+      list-style: none;
+      padding-left: 0;
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      color: #e5e7eb;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .file-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      margin-top: 4px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.7);
+      cursor: grab;
+    }
+
+    .file-list li.drag-over {
+      outline: 1px dashed #e5e7eb;
+    }
+
+    .file-list li.empty {
+      cursor: default;
+      background: transparent;
+      color: #6b7280;
+      font-style: italic;
+    }
+
+    .file-name {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      margin-right: 8px;
+    }
+    .remove-file {
+      border: none;
+      background: transparent;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+    .remove-file:hover {
+      background: rgba(248, 113, 113, 0.15);
+      color: #fecaca;
+    }
+
+    .file-list-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      gap: 8px;
+    }
+
+    .file-summary {
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+    .file-summary.warning {
+      color: #fecaca;
+    }
+
+    .clear-all {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 0.75rem;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+    }
+    .clear-all:hover {
+      color: #e5e7eb;
+    }
+
+    .name-row {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+    }
+    .name-row label {
+      color: #9ca3af;
+    }
+    .name-row input {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: #020617;
+      padding: 6px 10px;
+      color: #e5e7eb;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .name-row input:focus {
+      border-color: #e5e7eb;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 999px;
+      border: none;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      color: white;
+      transition: opacity 0.15s ease, transform 0.05s ease;
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .footer {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+    .flex-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .convert-msg {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>PDF Maker</h1>
+    <p class="subtitle">
+      Drop images and convert to a single PDF file.
+    </p>
+
+    <form id="pdf-form" method="post" enctype="multipart/form-data">
+      <label class="dropzone" for="file-input">
+        <p><strong>Click to choose files</strong> or drag and drop</p>
+        <p style="font-size: 0.8rem; color: #9ca3af;">
+          Supported: HEIC, JPG, JPEG, PNG<br>
+          Multiple files = multi-page PDF
+        </p>
+      </label>
+
+      <input
+        id="file-input"
+        type="file"
+        name="files"
+        multiple
+        accept=".png,.jpg,.jpeg,.heic,.heif,image/*"
+      />
+
+      <div class="file-list-container">
+        <ul id="file-list" class="file-list">
+          <li class="empty"></li>
+        </ul>
+        <div class="file-list-actions">
+          <div id="file-summary" class="file-summary"></div>
+          <button type="button" id="clear-all" class="clear-all">
+            Clear all
+          </button>
+        </div>
+      </div>
+
+      <div class="name-row">
+        <label for="pdf-name">PDF file name</label>
+        <input
+          id="pdf-name"
+          name="pdf_name"
+          type="text"
+          placeholder="my-document"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="flex-row">
+        <button type="submit" id="convert-btn" class="btn">
+          Convert to PDF
+        </button>
+      </div>
+      <div id="convert-msg" class="convert-msg"></div>
+    </form>
+
+    <p class="footer">
+      Reorder items by dragging them. Page order follows the list order.
+    </p>
+  </div>
+
+  <script>
+    const dropzone = document.querySelector(".dropzone");
+    const fileInput = document.getElementById("file-input");
+    const fileListEl = document.getElementById("file-list");
+    const clearAllBtn = document.getElementById("clear-all");
+    const form = document.getElementById("pdf-form");
+    const pdfNameInput = document.getElementById("pdf-name");
+    const fileSummaryEl = document.getElementById("file-summary");
+    const convertBtn = document.getElementById("convert-btn");
+    const convertMsgEl = document.getElementById("convert-msg");
+
+    let selectedFiles = [];
+    let dragSrcIndex = null;
+    let isConverting = false;
+
+    const MAX_TOTAL_BYTES_WARNING = 50 * 1024 * 1024; // 50MB
+    const MAX_FILE_COUNT_WARNING = 200;
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      const value = bytes / Math.pow(1024, i);
+      return value.toFixed(value >= 10 || i === 0 ? 0 : 1) + " " + units[i];
+    }
+
+    function updateButtonState() {
+      const hasFiles = selectedFiles.length > 0;
+
+      if (isConverting) {
+        convertBtn.disabled = true;
+        convertBtn.textContent = "Converting...";
+        convertMsgEl.textContent = "";
+        return;
+      }
+
+      convertBtn.disabled = !hasFiles;
+      convertBtn.textContent = "Convert to PDF";
+      convertMsgEl.textContent = hasFiles
+        ? ""
+        : "";
+    }
+
+    function updateSummary() {
+      const count = selectedFiles.length;
+      const totalBytes = selectedFiles.reduce((sum, f) => sum + f.size, 0);
+
+      fileSummaryEl.classList.remove("warning");
+
+      if (count === 0) {
+        fileSummaryEl.textContent = "";
+        return;
+      }
+
+      let text = `${count} file${count !== 1 ? "s" : ""} · ${formatBytes(totalBytes)}`;
+
+      if (totalBytes > MAX_TOTAL_BYTES_WARNING || count > MAX_FILE_COUNT_WARNING) {
+        text += " · This may be large; consider splitting.";
+        fileSummaryEl.classList.add("warning");
+      }
+
+      fileSummaryEl.textContent = text;
+    }
+
+    function renderFileList() {
+      fileListEl.innerHTML = "";
+
+      if (selectedFiles.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "";
+        li.classList.add("empty");
+        fileListEl.appendChild(li);
+        clearAllBtn.style.visibility = "hidden";
+      } else {
+        clearAllBtn.style.visibility = "visible";
+
+        selectedFiles.forEach((file, index) => {
+          const li = document.createElement("li");
+          li.draggable = true;
+          li.dataset.index = index;
+
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "file-name";
+          nameSpan.textContent = `${index + 1}. ${file.name}`;
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "remove-file";
+          removeBtn.textContent = "✕";
+          removeBtn.setAttribute("aria-label", `Remove ${file.name}`);
+
+          li.appendChild(nameSpan);
+          li.appendChild(removeBtn);
+          fileListEl.appendChild(li);
+        });
+      }
+
+      updateSummary();
+      updateButtonState();
+    }
+
+    function addFiles(files) {
+      if (!files || files.length === 0) return;
+
+      Array.from(files).forEach(file => {
+        selectedFiles.push(file);
+      });
+
+      renderFileList();
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", () => {
+      addFiles(fileInput.files);
+      fileInput.value = "";
+    });
+
+    ["dragenter", "dragover"].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.style.borderColor = "#e5e7eb";
+      }, false);
+    });
+
+    ["dragleave", "drop"].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.style.borderColor = "rgba(148, 163, 184, 0.6)";
+      }, false);
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      addFiles(files);
+    });
+
+    fileListEl.addEventListener("click", (e) => {
+      if (!e.target.classList.contains("remove-file")) return;
+      const li = e.target.closest("li");
+      const index = Number(li.dataset.index);
+      if (Number.isNaN(index)) return;
+
+      selectedFiles.splice(index, 1);
+      renderFileList();
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (selectedFiles.length === 0) return;
+      selectedFiles = [];
+      renderFileList();
+    });
+
+    fileListEl.addEventListener("dragstart", (e) => {
+      const li = e.target.closest("li");
+      if (!li || li.classList.contains("empty")) return;
+      dragSrcIndex = Number(li.dataset.index);
+      e.dataTransfer.effectAllowed = "move";
+    });
+
+    fileListEl.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      const li = e.target.closest("li");
+      if (!li || li.classList.contains("empty")) return;
+      li.classList.add("drag-over");
+    });
+
+    fileListEl.addEventListener("dragleave", (e) => {
+      const li = e.target.closest("li");
+      if (!li || li.classList.contains("empty")) return;
+      li.classList.remove("drag-over");
+    });
+
+    fileListEl.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const li = e.target.closest("li");
+      if (!li || li.classList.contains("empty")) return;
+      li.classList.remove("drag-over");
+
+      const destIndex = Number(li.dataset.index);
+      if (
+        dragSrcIndex === null ||
+        Number.isNaN(dragSrcIndex) ||
+        Number.isNaN(destIndex) ||
+        dragSrcIndex === destIndex
+      ) {
+        return;
+      }
+
+      const [moved] = selectedFiles.splice(dragSrcIndex, 1);
+      selectedFiles.splice(destIndex, 0, moved);
+
+      dragSrcIndex = null;
+      renderFileList();
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (selectedFiles.length === 0 || isConverting) {
+        return;
+      }
+
+      isConverting = true;
+      updateButtonState();
+
+      const formData = new FormData();
+      selectedFiles.forEach(file => {
+        formData.append("files", file);   // Flask: request.files.getlist("files")
+      });
+      formData.append("pdf_name", pdfNameInput.value || "");
+
+      try {
+        const res = await fetch("/", {
+          method: "POST",
+          body: formData
+        });
+
+        if (!res.ok) {
+          alert("Error generating PDF. Server returned an error.");
+          return;
+        }
+
+        const contentType = res.headers.get("Content-Type") || "";
+        if (!contentType.includes("application/pdf")) {
+          alert("Server did not return a PDF. Check that your files are valid images.");
+          return;
+        }
+
+        const blob = await res.blob();
+
+        let rawName = (pdfNameInput.value || "").trim();
+        if (!rawName) rawName = "PDF_Maker_Output";
+        if (!rawName.toLowerCase().endsWith(".pdf")) {
+          rawName += ".pdf";
+        }
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = rawName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error(err);
+        alert("Unexpected error generating PDF.");
+      } finally {
+        isConverting = false;
+        updateButtonState();
+      }
+    });
+
+    renderFileList();
+  </script>
+</body>
+</html>
